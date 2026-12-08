@@ -11,11 +11,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-//cliente
-async function inserirCliente(nome, dataNascimento) {
+// ---------- clientes ----------
+async function inserirCliente(nome, data_nascimento) {
   const { data, error } = await supabase
     .from("clientes")
-    .insert([{ nome, dataNascimento }])
+    .insert([{ nome, data_nascimento }])
     .select()
     .single();
   if (error) throw error;
@@ -46,7 +46,7 @@ async function excluirCliente(id) {
   return data;
 }
 
-//tratamentos
+// ---------- tratamentos ----------
 async function inserirTratamento(nome) {
   const { data, error } = await supabase
     .from("tratamentos")
@@ -77,11 +77,19 @@ async function excluirTratamentos(id) {
   return data;
 }
 
-//relatorios
+// ---------- relatorios ----------
 const COLUNAS =
-  "id, cliente_id, tratamento_id, chakras, descricao_chakras, equilibrio_aura, comandos, relato_cliente, data_relatorio, cliente:clientes(id, nome, dataNascimento)tratamento:tratamentos(id,nome),";
+  "id, cliente_id, tratamento_id, chakras, descricao_chakras, equilibrio_aura, comandos, relato_cliente, data_relatorio, cliente:clientes(id, nome, data_nascimento), tratamento:tratamentos(id, nome)";
 
-async function inserirRelatorio(clienteId, tratamentoId, chakras, descricaoChakras, equilibrioAura, comandos, relato) {
+async function inserirRelatorio(
+  clienteId,
+  tratamentoId,
+  chakras,
+  descricao_chakras,
+  equilibrio_aura,
+  comandos,
+  relato_cliente
+) {
   const { data, error } = await supabase
     .from("relatorios")
     .insert([
@@ -89,10 +97,10 @@ async function inserirRelatorio(clienteId, tratamentoId, chakras, descricaoChakr
         cliente_id: clienteId,
         tratamento_id: tratamentoId,
         chakras,
-        descricaoChakras,
-        equilibrioAura,
+        descricao_chakras,
+        equilibrio_aura,
         comandos,
-        relato,
+        relato_cliente,
       },
     ])
     .select(COLUNAS)
@@ -115,7 +123,7 @@ async function listarRelatoriosDoCliente(clienteId) {
     .from("relatorios")
     .select(COLUNAS)
     .eq("cliente_id", clienteId)
-    .order("nome", { ascending: true });
+    .order("data_relatorio", { ascending: false });
 
   if (error) throw error;
   return data;
@@ -123,10 +131,10 @@ async function listarRelatoriosDoCliente(clienteId) {
 
 async function buscarPorEquiAura(equilibrioAura) {
   const { data, error } = await supabase
-    .from("relatorio")
+    .from("relatorios")
     .select(COLUNAS)
     .eq("equilibrio_aura", equilibrioAura)
-    .maybeSingle();
+    .order("id", { ascending: true });
 
   if (error) throw error;
   return data;
@@ -143,23 +151,39 @@ async function buscarPorComandos(parteComando) {
   return data;
 }
 
-// equivalente a: UPDATE alunos SET nome = '...', curso_id = ... WHERE ra = '...'
-async function atualizarRelatorio(clienteId, tratamentoId, chakras, descricaoChakras, equilibrioAura, comandos, relato) {
+// Atualiza só os campos informados.
+// Exemplo: atualizarRelatorio(5, { equilibrio_aura: 75 })
+async function atualizarRelatorio(
+  id,
+  {
+    clienteId,
+    tratamentoId,
+    chakras,
+    descricao_chakras,
+    equilibrio_aura,
+    comandos,
+    relato_cliente,
+  } = {}
+) {
+  if (id === undefined || id === null) {
+    throw new Error("Informe o id do relatório");
+  }
+
   const campos = {};
-  if (clienteId) campos.cliente_id = clienteId;
-  if (tratamentoId) campos.tratamento_id = tratamentoId;
-  if (chakras) campos.chakras = chakras;
-  if (descricaoChakras) campos.descricao_chakras = descricaoChakras;
-  if (equilibrioAura) campos.equilibrio_aura = equilibrioAura;
-  if (comandos) campos.comandos = comandos;
-  if (relato) campos.relato_cliente = relato;
+  if (clienteId !== undefined) campos.cliente_id = clienteId;
+  if (tratamentoId !== undefined) campos.tratamento_id = tratamentoId;
+  if (chakras !== undefined) campos.chakras = chakras;
+  if (descricao_chakras !== undefined) campos.descricao_chakras = descricao_chakras;
+  if (equilibrio_aura !== undefined) campos.equilibrio_aura = equilibrio_aura;
+  if (comandos !== undefined) campos.comandos = comandos;
+  if (relato_cliente !== undefined) campos.relato_cliente = relato_cliente;
 
   if (!Object.keys(campos).length) {
     throw new Error("Informe os campos para atualizar");
   }
 
   const { data, error } = await supabase
-    .from("alunos")
+    .from("relatorios")
     .update(campos)
     .eq("id", id)
     .select(COLUNAS);

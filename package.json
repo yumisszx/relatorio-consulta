@@ -1,10 +1,12 @@
 {
   "name": "relatorio-consulta",
   "version": "1.0.0",
-  "description": "",
+  "description": "API relatórios de consulta terapêutica",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "demo": "node index.js",
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
