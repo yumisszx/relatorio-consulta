@@ -151,8 +151,6 @@ async function buscarPorComandos(parteComando) {
   return data;
 }
 
-// Atualiza só os campos informados.
-// Exemplo: atualizarRelatorio(5, { equilibrio_aura: 75 })
 async function atualizarRelatorio(
   id,
   {
