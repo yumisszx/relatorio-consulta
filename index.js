@@ -24,8 +24,12 @@ async function main() {
     tratamentos = await listarTratamentos();
     console.log("Tratamentos:", tratamentos);
 
-    const mesaSaoM = tratamentos.find((t) => t.nome === "Mesa São Miguel Arcanjo");
-    const mesaSagF = tratamentos.find((t) => t.nome === "Mesa Sagrado Feminino");
+    const mesaSaoM = tratamentos.find(
+      (t) => t.nome === "Mesa São Miguel Arcanjo",
+    );
+    const mesaSagF = tratamentos.find(
+      (t) => t.nome === "Mesa Sagrado Feminino",
+    );
 
     let clientes = await listarClientes();
     if (!clientes.some((c) => c.nome === "Ana Maria")) {
@@ -44,7 +48,7 @@ async function main() {
       "5% de desiquilibrio",
       90,
       "Retirada de inveja de amigo",
-      "colega sempre minimiza cosquista da cliente"
+      "colega sempre minimiza cosquista da cliente",
     );
     console.log("Relatório inserido com sucesso:", relatorioCriado);
 
@@ -58,16 +62,17 @@ async function main() {
 
     const relatoriosCliente = await listarRelatoriosDoCliente(cliente.id);
     console.log("Relatórios da cliente:", relatoriosCliente);
-    
-    
+
     const relatorioExcluido = await excluirRelatorio(relatorioCriado.id);
     console.log("Relatório excluído:", relatorioExcluido);
 
     const clienteExcluido = await excluirCliente(cliente.id);
     console.log("Cliente excluído:", clienteExcluido);
 
-    const tratamentoExcluido = await excluirTratamentos(mesaSaoM.id & mesaSagF.id);
-    console.log("Tratamento excluído:", tratamentoExcluido);
+    for (const t of [mesaSaoM, mesaSagF]) {
+      const excluido = await excluirTratamentos(t.id);
+      console.log("Tratamento excluído:", excluido);
+    }
   } catch (err) {
     console.error("ERRO GERAL:", err.message || err);
   }
