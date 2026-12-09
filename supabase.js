@@ -46,6 +46,36 @@ async function excluirCliente(id) {
   return data;
 }
 
+async function buscarClientePorId(id) {
+  const { data, error } = await supabase
+    .from("clientes")
+    .select("id, nome, data_nascimento")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function atualizarCliente(id, { nome, data_nascimento } = {}) {
+  const campos = {};
+  if (nome !== undefined) campos.nome = nome;
+  if (data_nascimento !== undefined) campos.data_nascimento = data_nascimento;
+
+  if (!Object.keys(campos).length) {
+    const e = new Error("Informe os campos para atualizar (nome, data_nascimento)");
+    e.status = 400;
+    throw e;
+  }
+
+  const { data, error } = await supabase
+    .from("clientes")
+    .update(campos)
+    .eq("id", id)
+    .select();
+  if (error) throw error;
+  return data;
+}
+
 // ---------- tratamentos ----------
 async function inserirTratamento(nome) {
   const { data, error } = await supabase
@@ -77,9 +107,62 @@ async function excluirTratamentos(id) {
   return data;
 }
 
+async function buscarTratamentoPorId(id) {
+  const { data, error } = await supabase
+    .from("tratamentos")
+    .select("id, nome")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function atualizarTratamento(id, { nome } = {}) {
+  if (nome === undefined) {
+    const e = new Error("Informe o campo para atualizar (nome)");
+    e.status = 400;
+    throw e;
+  }
+
+  const { data, error } = await supabase
+    .from("tratamentos")
+    .update({ nome })
+    .eq("id", id)
+    .select();
+  if (error) throw error;
+  return data;
+}
+
 // ---------- relatorios ----------
 const COLUNAS =
   "id, cliente_id, tratamento_id, chakras, descricao_chakras, equilibrio_aura, comandos, relato_cliente, data_relatorio, cliente:clientes(id, nome, data_nascimento), tratamento:tratamentos(id, nome)";
+
+const CHAKRAS = [
+  "Equilibrado",
+  "Básico",
+  "Umbilical",
+  "Plexo Solar",
+  "Cardíaco",
+  "Laríngeo",
+  "Frontal",
+  "Coronário",
+];
+
+function validarChakras(chakras) {
+  if (!Array.isArray(chakras)) {
+    const e = new Error('chakras deve ser um array, ex.: ["Básico"]');
+    e.status = 400;
+    throw e;
+  }
+  const invalidos = chakras.filter((c) => !CHAKRAS.includes(c));
+  if (invalidos.length) {
+    const e = new Error(
+      `Chakras inválidos: ${invalidos.join(", ")}. Valores aceitos: ${CHAKRAS.join(", ")}`
+    );
+    e.status = 400;
+    throw e;
+  }
+}
 
 async function inserirRelatorio(
   clienteId,
@@ -90,6 +173,9 @@ async function inserirRelatorio(
   comandos,
   relato_cliente
 ) {
+
+  if (chakras !== undefined) validarChakras(chakras);
+
   const { data, error } = await supabase
     .from("relatorios")
     .insert([
@@ -125,6 +211,16 @@ async function listarRelatoriosDoCliente(clienteId) {
     .eq("cliente_id", clienteId)
     .order("data_relatorio", { ascending: false });
 
+  if (error) throw error;
+  return data;
+}
+
+async function buscarRelatorioPorId(id) {
+  const { data, error } = await supabase
+    .from("relatorios")
+    .select(COLUNAS)
+    .eq("id", id)
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -167,6 +263,8 @@ async function atualizarRelatorio(
     throw new Error("Informe o id do relatório");
   }
 
+  if (chakras !== undefined) validarChakras(chakras);
+
   const campos = {};
   if (clienteId !== undefined) campos.cliente_id = clienteId;
   if (tratamentoId !== undefined) campos.tratamento_id = tratamentoId;
@@ -201,17 +299,24 @@ async function excluirRelatorio(id) {
 
 module.exports = {
   supabase,
+  CHAKRAS,
+  validarChakras,
   inserirCliente,
   listarClientes,
   excluirCliente,
+  buscarClientePorId,
+  atualizarCliente,
 
   inserirTratamento,
   listarTratamentos,
   excluirTratamentos,
+  buscarTratamentoPorId,
+  atualizarTratamento,
 
   inserirRelatorio,
   listarRelatorios,
   listarRelatoriosDoCliente,
+  buscarRelatorioPorId,
   buscarPorComandos,
   buscarPorEquiAura,
   atualizarRelatorio,
