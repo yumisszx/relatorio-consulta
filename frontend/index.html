@@ -1,11 +1,161 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatórios de mesa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
+  <div class="app">
+
+    <aside class="lateral">
+      <p class="marca">Relatórios de mesa</p>
+      <nav class="nav" aria-label="Seções">
+        <a href="#relatorios" data-view="relatorios">Relatórios</a>
+        <a href="#clientes" data-view="clientes">Clientes</a>
+        <a href="#tratamentos" data-view="tratamentos">Tratamentos</a>
+      </nav>
+    </aside>
+
+    <main class="principal">
+      <header class="topo">
+        <h1 id="titulo">Relatórios</h1>
+        <button type="button" class="btn primario" id="btn-novo">Novo relatório</button>
+      </header>
+
+      <section id="view-relatorios" aria-labelledby="titulo">
+        <div class="filtros">
+          <label class="campo">
+            <span>Cliente</span>
+            <select id="filtro-cliente"></select>
+          </label>
+          <label class="campo">
+            <span>Tratamento</span>
+            <select id="filtro-tratamento"></select>
+          </label>
+          <label class="campo campo-busca">
+            <span>Buscar nos textos</span>
+            <input type="search" id="filtro-busca" placeholder="Ex.: inveja">
+          </label>
+          <button type="button" class="btn" id="limpar-filtros">Limpar filtros</button>
+        </div>
+        <p class="contagem" id="contagem" aria-live="polite"></p>
+        <div class="lista" id="lista-relatorios">
+          <p class="carregando">Carregando…</p>
+        </div>
+      </section>
+
+      <section id="view-clientes" hidden aria-labelledby="titulo">
+        <div class="lista" id="lista-clientes">
+          <p class="carregando">Carregando…</p>
+        </div>
+      </section>
+
+      <section id="view-tratamentos" hidden aria-labelledby="titulo">
+        <div class="lista" id="lista-tratamentos">
+          <p class="carregando">Carregando…</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="dlg-relatorio" aria-labelledby="dlg-relatorio-titulo">
+    <form id="form-relatorio" class="form">
+      <h2 id="dlg-relatorio-titulo">Novo relatório</h2>
+
+      <div class="grade-2">
+        <label class="campo">
+          <span>Cliente</span>
+          <select name="cliente_id" id="campo-cliente" required></select>
+        </label>
+        <label class="campo">
+          <span>Tratamento</span>
+          <select name="tratamento_id" id="campo-tratamento" required></select>
+        </label>
+      </div>
+
+      <fieldset class="campo">
+        <legend>Chakras</legend>
+        <div class="chips-form" id="chakras-opcoes"></div>
+        <small>Se nenhum for marcado, o padrão é Equilibrado.</small>
+      </fieldset>
+
+      <label class="campo">
+        <span>Descrição dos chakras</span>
+        <textarea name="descricao_chakras" rows="2" required></textarea>
+      </label>
+
+      <label class="campo">
+        <span>Equilíbrio da aura: <output id="aura-valor">90</output>%</span>
+        <input type="range" name="equilibrio_aura" id="campo-aura" min="0" max="100" value="90">
+      </label>
+
+      <label class="campo">
+        <span>Comandos</span>
+        <textarea name="comandos" rows="3" required></textarea>
+      </label>
+
+      <label class="campo">
+        <span>Relato da cliente (opcional)</span>
+        <textarea name="relato_cliente" rows="3"></textarea>
+      </label>
+
+      <div class="acoes-form">
+        <button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="submit" class="btn primario">Salvar relatório</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-cliente" aria-labelledby="dlg-cliente-titulo">
+    <form id="form-cliente" class="form">
+      <h2 id="dlg-cliente-titulo">Novo cliente</h2>
+      <label class="campo">
+        <span>Nome</span>
+        <input type="text" name="nome" required autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Data de nascimento</span>
+        <input type="date" name="data_nascimento" required>
+      </label>
+      <div class="acoes-form">
+        <button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="submit" class="btn primario">Salvar cliente</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-tratamento" aria-labelledby="dlg-tratamento-titulo">
+    <form id="form-tratamento" class="form">
+      <h2 id="dlg-tratamento-titulo">Novo tratamento</h2>
+      <label class="campo">
+        <span>Nome</span>
+        <input type="text" name="nome" required autocomplete="off">
+      </label>
+      <div class="acoes-form">
+        <button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="submit" class="btn primario">Salvar tratamento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirmar" aria-labelledby="confirmar-titulo">
+    <form method="dialog" class="form">
+      <h2 id="confirmar-titulo">Excluir</h2>
+      <p id="confirmar-texto"></p>
+      <div class="acoes-form">
+        <button type="submit" class="btn" value="cancelar">Cancelar</button>
+        <button type="submit" class="btn perigo-solido" value="ok" id="confirmar-ok">Excluir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>

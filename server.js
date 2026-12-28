@@ -1,4 +1,6 @@
 const express = require("express");
+const path = require("path");
+const fs = require("fs");
 const {
   CHAKRAS,
   inserirCliente,
@@ -24,7 +26,21 @@ const {
 const app = express();
 app.use(express.json());
 
-// ---------- utilitários ----------
+const pastasCandidatas = [
+  path.join(__dirname, "frontend"),
+  path.join(__dirname, "public"),
+  path.join(__dirname, "..", "frontend"),
+  path.join(__dirname, "frontend", "public"),
+  path.join(process.cwd(), "frontend"),
+];
+const pastaInterface = pastasCandidatas.find((pasta) =>
+  fs.existsSync(path.join(pasta, "index.html"))
+);
+if (pastaInterface) {
+  app.use(express.static(pastaInterface));
+}
+
+app.get("/favicon.ico", (req, res) => res.status(204).end());
 
 const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
@@ -52,23 +68,17 @@ function obrigatorio(body, campos) {
   }
 }
 
-// GET /chakras
 app.get("/chakras", (req, res) => {
   res.json(CHAKRAS);
 });
 
-// ---------- rota inicial ----------
-
-app.get("/", (req, res) => {
+app.get("/api", (req, res) => {
   res.json({
     mensagem: "API de relatórios no ar",
     rotas: ["/clientes", "/tratamentos", "/relatorios", "/chakras"],
   });
 });
 
-// CLIENTES
-
-// GET /clientes
 app.get(
   "/clientes",
   asyncHandler(async (req, res) => {
@@ -76,7 +86,6 @@ app.get(
   })
 );
 
-// GET /clientes/:id
 app.get(
   "/clientes/:id",
   asyncHandler(async (req, res) => {
@@ -87,7 +96,6 @@ app.get(
   })
 );
 
-// GET /clientes/:id/relatorios
 app.get(
   "/clientes/:id/relatorios",
   asyncHandler(async (req, res) => {
@@ -96,7 +104,6 @@ app.get(
   })
 );
 
-// POST /clientes  
 app.post(
   "/clientes",
   asyncHandler(async (req, res) => {
@@ -106,7 +113,6 @@ app.post(
   })
 );
 
-// PUT /clientes/:id  
 app.put(
   "/clientes/:id",
   asyncHandler(async (req, res) => {
@@ -117,7 +123,6 @@ app.put(
   })
 );
 
-// DELETE /clientes/:id
 app.delete(
   "/clientes/:id",
   asyncHandler(async (req, res) => {
@@ -128,9 +133,6 @@ app.delete(
   })
 );
 
-// TRATAMENTOS
-
-// GET /tratamentos
 app.get(
   "/tratamentos",
   asyncHandler(async (req, res) => {
@@ -138,7 +140,6 @@ app.get(
   })
 );
 
-// GET /tratamentos/:id
 app.get(
   "/tratamentos/:id",
   asyncHandler(async (req, res) => {
@@ -149,7 +150,6 @@ app.get(
   })
 );
 
-// POST /tratamentos 
 app.post(
   "/tratamentos",
   asyncHandler(async (req, res) => {
@@ -159,7 +159,6 @@ app.post(
   })
 );
 
-// PUT /tratamentos/:id
 app.put(
   "/tratamentos/:id",
   asyncHandler(async (req, res) => {
@@ -170,7 +169,6 @@ app.put(
   })
 );
 
-// DELETE /tratamentos/:id
 app.delete(
   "/tratamentos/:id",
   asyncHandler(async (req, res) => {
@@ -181,7 +179,6 @@ app.delete(
   })
 );
 
-// RELATÓRIOS
 app.get(
   "/relatorios",
   asyncHandler(async (req, res) => {
@@ -204,7 +201,6 @@ app.get(
   })
 );
 
-// GET /relatorios/:id
 app.get(
   "/relatorios/:id",
   asyncHandler(async (req, res) => {
@@ -215,7 +211,6 @@ app.get(
   })
 );
 
-// POST /relatorios
 app.post(
   "/relatorios",
   asyncHandler(async (req, res) => {
@@ -244,7 +239,6 @@ app.post(
   })
 );
 
-// PUT /relatorios/:id 
 app.put(
   "/relatorios/:id",
   asyncHandler(async (req, res) => {
@@ -269,7 +263,6 @@ app.put(
   })
 );
 
-// DELETE /relatorios/:id
 app.delete(
   "/relatorios/:id",
   asyncHandler(async (req, res) => {
@@ -280,31 +273,28 @@ app.delete(
   })
 );
 
-// 404 e tratador de erros
-
 app.use((req, res) => {
   res.status(404).json({ erro: "Rota não encontrada" });
 });
 
 app.use((err, req, res, next) => {
-  // Erros que criamos com erroHttp
+
   if (err.status) {
     return res.status(err.status).json({ erro: err.message });
   }
 
-  // Erros do Postgres/Supabase
   switch (err.code) {
-    case "23503": // violação de chave estrangeira
+    case "23503":
       return res.status(409).json({
         erro:
           "Operação bloqueada por vínculo entre registros (ex.: exclua os relatórios antes do cliente/tratamento, ou use um id existente)",
         detalhe: err.message,
       });
-    case "23505": // violação de unique
+    case "23505":
       return res.status(409).json({ erro: "Registro duplicado", detalhe: err.message });
-    case "22P02": // valor inválido (ex.: item que não existe no enum chakras)
+    case "22P02":
       return res.status(400).json({ erro: "Valor inválido", detalhe: err.message });
-    case "23502": // not null
+    case "23502":
       return res.status(400).json({ erro: "Campo obrigatório ausente", detalhe: err.message });
   }
 
@@ -312,9 +302,13 @@ app.use((err, req, res, next) => {
   res.status(500).json({ erro: "Erro interno", detalhe: err.message || String(err) });
 });
 
-// ---------- start ----------
-
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
+  if (pastaInterface) {
+    console.log(`Interface servida de: ${pastaInterface}`);
+  } else {
+    console.warn("ATENCAO: index.html nao encontrado. Procurei em:");
+    pastasCandidatas.forEach((pasta) => console.warn(`  ${pasta}`));
+  }
 });
